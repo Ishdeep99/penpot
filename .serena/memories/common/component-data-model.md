@@ -24,6 +24,15 @@ Variant masters are main instances and component roots. Their descendants may th
 
 Masters are not normally touched through `set-shape-attr`, but touched flags can appear on master shapes through cloning/duplication paths. `add-touched-from-ref-chain` in `app.common.logic.variants` unions touched flags from ancestors into the copy being processed, so upstream/master touched state can affect downstream switch behavior.
 
+### Overrides written by a newer version
+
+`ctk/newer-touched-groups` lists the groups only newer versions write (`:swap-group`, `:flip-group` and the per-style text groups). A newer swap keeps `:shape-ref` at the shape it replaces instead of the swapped-in component's root. This version can't sync such a copy without losing overrides, so `ctn/newer-copy?` (the copy or a shape inside it has one of the groups) guards:
+- `generate-sync-shape-direct` (sync and reset) and `generate-sync-shape-inverse` (update main): no changes;
+- the frontend events for reset, update main, swap, variant switch and detach: a warning toast;
+- `sync-file`: the library isn't marked as synced when `cll/has-newer-copies?`;
+- validation: no `:component-id-mismatch` on `ctk/newer-swap?` shapes, and no `:missing-slot` inside a newer copy, whose shapes can stay behind their main.
+A new action that rewrites a copy's references or overrides needs the same guard.
+
 ## Swap slots and positional matching
 
 - A swap slot (stored via `ctk/set-swap-slot`, a `:touched` group `swap-slot-<uuid>`) marks a copy sub-head that was SWAPPED to another component; `compare-children` then pairs it to the main child by slot instead of by `shape-ref`.

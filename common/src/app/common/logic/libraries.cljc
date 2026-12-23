@@ -652,6 +652,17 @@
                                             libraries
                                             current-file-id)))))))))
 
+(defn has-newer-copies?
+  "Whether the file has copies of components of the given library that a sync
+  skips because a newer version wrote their overrides."
+  [file-data library-id]
+  (boolean
+   (some (fn [{:keys [objects]}]
+           (some #(and (ctk/uses-library-components? % library-id)
+                       (ctn/newer-copy? objects %))
+                 (vals objects)))
+         (ctf/object-containers-seq file-data))))
+
 (defn- generate-sync-container
   "Generate changes to synchronize all shapes in a particular container (a page
   or a component) that use assets of the given type in the given library."
@@ -888,7 +899,8 @@
 
 (defn generate-sync-shape-direct
   "Generate changes to synchronize one shape that is the root of a component
-  instance, and all its children, from the given component."
+  instance, and all its children, from the given component. A copy with
+  overrides written by a newer version is left as it is."
   [changes file libraries container shape-id reset?]
   (shape-log :debug shape-id container
              :msg "Sync shape direct" :shape-inst (str shape-id) :reset? reset?)
@@ -896,6 +908,7 @@
         library    (dm/get-in libraries [(:component-file shape-inst) :data])
         component  (ctkl/get-component library (:component-id shape-inst) true)]
     (if (and (ctk/in-component-copy? shape-inst)
+             (not (ctn/newer-copy? (:objects container) shape-inst))
              (or (ctf/direct-copy? shape-inst component container nil libraries) reset?)) ; In a normal sync, we don't want to sync remote mains, only direct/near
       (let [shape-main (when component
                          (if reset?
@@ -1216,12 +1229,14 @@
 
 (defn generate-sync-shape-inverse
   "Generate changes to update the component a shape is linked to, from
-  the values in the shape and all its children."
+  the values in the shape and all its children. A copy with overrides written
+  by a newer version generates no changes."
   [changes file libraries container shape-id]
   (shape-log :debug shape-id container :msg "Sync shape inverse" :shape (str shape-id))
   (let [shape-inst     (ctn/get-shape container shape-id)
         library        (dm/get-in libraries [(:component-file shape-inst) :data])
-        component      (ctkl/get-component library (:component-id shape-inst))
+        component      (when-not (ctn/newer-copy? (:objects container) shape-inst)
+                         (ctkl/get-component library (:component-id shape-inst)))
 
         shape-main     (when component
                          (ctf/find-remote-shape container libraries shape-inst))

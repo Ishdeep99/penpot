@@ -412,6 +412,14 @@
       (get-first-valid-parent objects (:parent-id shape))
       shape)))
 
+(defn newer-copy?
+  "Whether the shape is in a component copy and it, or a shape inside it, has
+  overrides written by a newer version (see `ctk/newer-touched-groups`)."
+  [objects shape]
+  (and (ctk/in-component-copy? shape)
+       (boolean (some ctk/newer-touched?
+                      (cfh/get-children-with-self objects (:id shape))))))
+
 (defn has-any-copy-parent?
   "Check if the shape has any parent that is a copy of a component."
   [objects shape]

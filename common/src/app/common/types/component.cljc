@@ -334,6 +334,35 @@
           (fn [touched]
             (into #{} (remove #(str/starts-with? (name %) "swap-slot-") touched)))))
 
+;; Override groups that only newer versions write. This version can read a copy
+;; that has them, but it can't sync, reset or swap it without losing overrides.
+(def newer-touched-groups
+  #{:swap-group
+    :flip-group
+    :text-content-family
+    :text-content-weight
+    :text-content-size
+    :text-content-line-height
+    :text-content-spacing
+    :text-content-decoration
+    :text-content-case
+    :text-content-fills
+    :text-content-typography
+    :text-content-align
+    :text-content-direction
+    :text-content-valign})
+
+(defn newer-touched?
+  "Whether the shape has overrides written by a newer version."
+  [shape]
+  (boolean (some newer-touched-groups (:touched shape))))
+
+(defn newer-swap?
+  "Whether the shape was swapped by a newer version, which marks the swap with
+  a group and keeps `:shape-ref` at the replaced shape."
+  [shape]
+  (touched-group? shape :swap-group))
+
 (defn get-deleted-component-root
   [component]
   (if (some? (:main-instance-id component))
