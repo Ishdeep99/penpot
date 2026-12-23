@@ -1,4 +1,4 @@
-FROM dhi.io/debian-base:trixie-debian13-dev@sha256:c821d6a33d76d26c844209ba38b2e014b8a48224f1511d573639c48f47186d6e AS base
+FROM dhi.io/debian-base:trixie-debian13-dev@sha256:7d37f8cfc051402c1b40445b48f44f0b1886bcc52f80c4c6d30531d39becdc19 AS base
 
 ENV LANG='C.UTF-8' \
     LC_ALL='C.UTF-8' \
